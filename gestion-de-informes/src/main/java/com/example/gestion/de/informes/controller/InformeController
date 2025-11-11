@@ -1,0 +1,51 @@
+package com.example.gestion.de.informes.controller;
+
+import com.example.gestion.de.informes.model.Informe;
+import com.example.gestion.de.informes.services.InformeService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/informes")
+public class InformeController {
+
+    @Autowired
+    private InformeService informeService;
+
+    // Crear un nuevo informe
+    @PostMapping
+    public ResponseEntity<Informe> crearInforme(@RequestBody Informe informe) {
+        Informe informeCreado = informeService.crearInforme(informe);
+        return ResponseEntity.status(201).body(informeCreado);
+    }
+
+    // Listar todos los informes
+    @GetMapping
+    public List<Informe> listarInformes() {
+        return informeService.listarTodos();
+    }
+
+    // Obtener informe por ID
+    @GetMapping("/{id}")
+    public ResponseEntity<Informe> obtenerInformePorId(@PathVariable Long id) {
+        Informe informe = informeService.obtenerInformePorId(id);
+        return ResponseEntity.ok(informe);
+    }
+
+    // Actualizar informe
+    @PutMapping("/{id}")
+    public ResponseEntity<Informe> actualizarInforme(@PathVariable Long id, @RequestBody Informe informe) {
+        Informe informeActualizado = informeService.actualizarInforme(id, informe);
+        return ResponseEntity.ok(informeActualizado);
+    }
+
+    // Eliminar informe
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminarInforme(@PathVariable Long id) {
+        informeService.eliminarInforme(id);
+        return ResponseEntity.noContent().build();
+    }
+}

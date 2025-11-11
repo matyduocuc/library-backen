@@ -1,0 +1,46 @@
+package com.example.gestion.de.informes.model;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
+
+/**
+ * Entidad Informe - Solo almacena IDs de referencia a otros microservicios
+ * No mantiene relaciones JPA con entidades de otros servicios
+ */
+@Entity
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "informes", indexes = {
+    @Index(name = "idx_informe_usuario", columnList = "usuario_id"),
+    @Index(name = "idx_informe_prestamo", columnList = "prestamo_id")
+})
+public class Informe {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @Column(nullable = false, length = 200)
+    private String titulo;
+    
+    @Column(length = 1000)
+    private String descripcion;
+    
+    @Column(name = "usuario_id", nullable = false)
+    private Long usuarioId;  // Solo ID, sin relación JPA
+    
+    @Column(name = "prestamo_id", nullable = false)
+    private Long prestamoId;  // Solo ID, sin relación JPA
+    
+    @CreationTimestamp
+    @Column(name = "fecha_creacion", nullable = false, updatable = false)
+    private LocalDateTime fechaCreacion;
+}
