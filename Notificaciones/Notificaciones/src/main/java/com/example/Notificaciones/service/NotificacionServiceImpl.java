@@ -170,18 +170,21 @@ public class NotificacionServiceImpl implements NotificacionService {
 
     private NotificacionDTO convertirADTO(Notificacion notificacion) {
         NotificacionDTO dto = new NotificacionDTO();
-        dto.setId(notificacion.getId());
-        dto.setUsuarioId(notificacion.getUsuarioId());
+        // Convertir IDs de Long a String (UUID)
+        dto.setIdFromLong(notificacion.getId());
+        dto.setUsuarioIdFromLong(notificacion.getUsuarioId());
         dto.setTitulo(notificacion.getTitulo());
         dto.setMensaje(notificacion.getMensaje());
-        dto.setTipo(notificacion.getTipo());
-        dto.setEstado(notificacion.getEstado());
+        // Convertir enums a strings minúsculas
+        dto.setTipoFromEnum(notificacion.getTipo());
+        dto.setEstadoFromEnum(notificacion.getEstado());
         dto.setDestinatarioEmail(notificacion.getDestinatarioEmail());
         dto.setIntentosEnvio(notificacion.getIntentosEnvio());
         dto.setErrorMensaje(notificacion.getErrorMensaje());
-        dto.setFechaCreacion(notificacion.getFechaCreacion());
-        dto.setFechaEnvio(notificacion.getFechaEnvio());
-        dto.setFechaLectura(notificacion.getFechaLectura());
+        // Convertir fechas de LocalDateTime a String ISO-8601 UTC
+        dto.setFechaCreacionFromLocalDateTime(notificacion.getFechaCreacion());
+        dto.setFechaEnvioFromLocalDateTime(notificacion.getFechaEnvio());
+        dto.setFechaLecturaFromLocalDateTime(notificacion.getFechaLectura());
         return dto;
     }
 }

@@ -173,14 +173,14 @@ public class InformeService {
         } catch (Exception e) {
             log.error("Error al enriquecer informe {}: {}", informe.getId(), e.getMessage());
             // Retornar DTO básico si falla la comunicación
-            return InformeDTO.builder()
-                    .id(informe.getId())
-                    .titulo(informe.getTitulo())
-                    .descripcion(informe.getDescripcion())
-                    .usuarioId(informe.getUsuarioId())
-                    .prestamoId(informe.getPrestamoId())
-                    .fechaCreacion(informe.getFechaCreacion())
-                    .build();
+            InformeDTO dto = new InformeDTO();
+            dto.setIdFromLong(informe.getId());
+            dto.setUsuarioIdFromLong(informe.getUsuarioId());
+            dto.setPrestamoIdFromLong(informe.getPrestamoId());
+            dto.setTitulo(informe.getTitulo());
+            dto.setDescripcion(informe.getDescripcion());
+            dto.setFechaCreacionFromLocalDateTime(informe.getFechaCreacion());
+            return dto;
         }
     }
 
@@ -195,29 +195,34 @@ public class InformeService {
      * Convierte entidad Informe a DTO con datos enriquecidos incluyendo libro
      */
     private InformeDTO convertirADTO(Informe informe, UsuarioDTO usuario, PrestamoDTO prestamo, LibroDTO libro) {
-        InformeDTO.InformeDTOBuilder builder = InformeDTO.builder()
-                .id(informe.getId())
-                .titulo(informe.getTitulo())
-                .descripcion(informe.getDescripcion())
-                .usuarioId(informe.getUsuarioId())
-                .prestamoId(informe.getPrestamoId())
-                .fechaCreacion(informe.getFechaCreacion());
+        InformeDTO dto = new InformeDTO();
+        // Convertir IDs de Long a String (UUID)
+        dto.setIdFromLong(informe.getId());
+        dto.setUsuarioIdFromLong(informe.getUsuarioId());
+        dto.setPrestamoIdFromLong(informe.getPrestamoId());
+        dto.setTitulo(informe.getTitulo());
+        dto.setDescripcion(informe.getDescripcion());
+        // Convertir fecha de LocalDateTime a String ISO-8601 UTC
+        dto.setFechaCreacionFromLocalDateTime(informe.getFechaCreacion());
 
         if (usuario != null) {
-            builder.usuarioNombre(usuario.getNombre() + " " + usuario.getApellido())
-                   .usuarioEmail(usuario.getEmail());
+            dto.setUsuarioNombre(usuario.getNombre() + " " + usuario.getApellido());
+            dto.setUsuarioEmail(usuario.getEmail());
         }
 
         if (prestamo != null) {
-            builder.prestamoEstado(prestamo.getEstado())
-                   .libroId(prestamo.getLibroId());
+            dto.setPrestamoEstado(prestamo.getEstado());
+            // Convertir libroId si viene como String del préstamo
+            if (prestamo.getLibroId() != null) {
+                dto.setLibroId(prestamo.getLibroId()); // Ya viene como String del préstamo
+            }
         }
 
         if (libro != null) {
-            builder.libroTitulo(libro.getTitulo());
+            dto.setLibroTitulo(libro.getTitulo());
         }
 
-        return builder.build();
+        return dto;
     }
 }
 

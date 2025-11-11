@@ -4,6 +4,9 @@ import com.example.LibrosCatalogo.dto.*;
 import com.example.LibrosCatalogo.model.*;
 import com.example.LibrosCatalogo.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -125,6 +128,18 @@ public class LibroServiceImpl implements LibroService {
     }
 
     @Override
+    public PageResponseDTO<LibroDTO> obtenerTodosLosLibrosPaginado(Integer page, Integer pageSize) {
+        Pageable pageable = PageRequest.of(page, pageSize);
+        Page<Libro> librosPage = libroRepository.findByActivoTrue(pageable);
+        
+        List<LibroDTO> librosDTO = librosPage.getContent().stream()
+                .map(this::convertirADTO)
+                .collect(Collectors.toList());
+        
+        return PageResponseDTO.of(page, pageSize, librosPage.getTotalElements(), librosDTO);
+    }
+
+    @Override
     public List<LibroDTO> buscarLibros(BusquedaRequest request) {
         List<Libro> libros;
         
@@ -151,11 +166,58 @@ public class LibroServiceImpl implements LibroService {
     }
 
     @Override
+    public PageResponseDTO<LibroDTO> buscarLibrosPaginado(BusquedaRequest request, Integer page, Integer pageSize) {
+        Pageable pageable = PageRequest.of(page, pageSize);
+        Page<Libro> librosPage;
+        
+        if (request.getTermino() != null && !request.getTermino().trim().isEmpty()) {
+            // Para búsqueda por término, obtener todos y paginar manualmente
+            List<Libro> todos = libroRepository.buscarPorTermino(request.getTermino().trim());
+            int start = (int) pageable.getOffset();
+            int end = Math.min((start + pageable.getPageSize()), todos.size());
+            List<Libro> paginados = todos.subList(start, end);
+            // Crear Page manual (simplificado)
+            librosPage = new org.springframework.data.domain.PageImpl<>(paginados, pageable, todos.size());
+        } else if (request.getCategoria() != null && !request.getCategoria().trim().isEmpty()) {
+            librosPage = libroRepository.findByCategoriaNombre(request.getCategoria().trim(), pageable);
+        } else if (request.getAutor() != null && !request.getAutor().trim().isEmpty()) {
+            librosPage = libroRepository.findByAutorNombreContainingIgnoreCase(request.getAutor().trim(), pageable);
+        } else {
+            librosPage = libroRepository.findByActivoTrue(pageable);
+        }
+
+        // Filtrar por disponibilidad si se solicita
+        List<LibroDTO> librosDTO = librosPage.getContent().stream()
+                .filter(libro -> {
+                    if (Boolean.TRUE.equals(request.getSoloDisponibles())) {
+                        return getCantidadDisponible(libro) > 0;
+                    }
+                    return true;
+                })
+                .map(this::convertirADTO)
+                .collect(Collectors.toList());
+        
+        return PageResponseDTO.of(page, pageSize, librosPage.getTotalElements(), librosDTO);
+    }
+
+    @Override
     public List<LibroDTO> obtenerLibrosDisponibles() {
         List<Libro> librosDisponibles = libroRepository.findByCantidadDisponibleGreaterThan(0);
         return librosDisponibles.stream()
                 .map(this::convertirADTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public PageResponseDTO<LibroDTO> obtenerLibrosDisponiblesPaginado(Integer page, Integer pageSize) {
+        Pageable pageable = PageRequest.of(page, pageSize);
+        Page<Libro> librosPage = libroRepository.findByCantidadDisponibleGreaterThan(0, pageable);
+        
+        List<LibroDTO> librosDTO = librosPage.getContent().stream()
+                .map(this::convertirADTO)
+                .collect(Collectors.toList());
+        
+        return PageResponseDTO.of(page, pageSize, librosPage.getTotalElements(), librosDTO);
     }
 
     @Override
@@ -167,11 +229,35 @@ public class LibroServiceImpl implements LibroService {
     }
 
     @Override
+    public PageResponseDTO<LibroDTO> obtenerLibrosPorCategoriaPaginado(String categoria, Integer page, Integer pageSize) {
+        Pageable pageable = PageRequest.of(page, pageSize);
+        Page<Libro> librosPage = libroRepository.findByCategoriaNombre(categoria, pageable);
+        
+        List<LibroDTO> librosDTO = librosPage.getContent().stream()
+                .map(this::convertirADTO)
+                .collect(Collectors.toList());
+        
+        return PageResponseDTO.of(page, pageSize, librosPage.getTotalElements(), librosDTO);
+    }
+
+    @Override
     public List<LibroDTO> obtenerLibrosPorAutor(String autor) {
         List<Libro> librosPorAutor = libroRepository.findByAutorNombreContainingIgnoreCase(autor);
         return librosPorAutor.stream()
                 .map(this::convertirADTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public PageResponseDTO<LibroDTO> obtenerLibrosPorAutorPaginado(String autor, Integer page, Integer pageSize) {
+        Pageable pageable = PageRequest.of(page, pageSize);
+        Page<Libro> librosPage = libroRepository.findByAutorNombreContainingIgnoreCase(autor, pageable);
+        
+        List<LibroDTO> librosDTO = librosPage.getContent().stream()
+                .map(this::convertirADTO)
+                .collect(Collectors.toList());
+        
+        return PageResponseDTO.of(page, pageSize, librosPage.getTotalElements(), librosDTO);
     }
 
     @Override
@@ -433,7 +519,8 @@ public class LibroServiceImpl implements LibroService {
 
     private LibroDTO convertirADTO(Libro libro) {
         LibroDTO dto = new LibroDTO();
-        dto.setId(libro.getId());
+        // Convertir ID de Long a String (UUID)
+        dto.setIdFromLong(libro.getId());
         dto.setTitulo(getTitulo(libro));
         dto.setIsbn(getIsbn(libro));
         dto.setDescripcion(getDescripcion(libro));
@@ -445,22 +532,26 @@ public class LibroServiceImpl implements LibroService {
         dto.setStock(getCantidadTotal(libro));
         dto.setDisponibles(getCantidadDisponible(libro));
         dto.setActivo(getActivo(libro));
-        dto.setFechaCreacion(libro.getFechaCreacion());
+        // Convertir fecha de LocalDateTime a String ISO-8601
+        dto.setFechaCreacionFromLocalDateTime(libro.getFechaCreacion());
 
-        // Convertir autor
+        // Convertir autor - simplificar a String (nombre completo)
         if (libro.getAutor() != null) {
             LibroDTO.AutorDTO autorDTO = new LibroDTO.AutorDTO();
-            autorDTO.setId(libro.getAutor().getId());
+            autorDTO.setIdFromLong(libro.getAutor().getId());
             autorDTO.setNombre(libro.getAutor().getNombre());
             autorDTO.setApellido(libro.getAutor().getApellido());
             autorDTO.setNacionalidad(libro.getAutor().getNacionalidad());
+            // Generar nombre completo
+            String nombreCompleto = libro.getAutor().getNombre() + " " + libro.getAutor().getApellido();
+            autorDTO.setNombreCompleto(nombreCompleto);
             dto.setAutor(autorDTO);
         }
 
-        // Convertir categoría
+        // Convertir categoría - simplificar a String (nombre)
         if (libro.getCategoria() != null) {
             LibroDTO.CategoriaDTO categoriaDTO = new LibroDTO.CategoriaDTO();
-            categoriaDTO.setId(libro.getCategoria().getId());
+            categoriaDTO.setIdFromLong(libro.getCategoria().getId());
             categoriaDTO.setNombre(libro.getCategoria().getNombre());
             categoriaDTO.setDescripcion(libro.getCategoria().getDescripcion());
             dto.setCategoria(categoriaDTO);

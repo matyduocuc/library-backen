@@ -2,6 +2,7 @@ package com.example.LibrosCatalogo.controller;
 
 import com.example.LibrosCatalogo.dto.*;
 import com.example.LibrosCatalogo.service.LibroService;
+import com.example.LibrosCatalogo.util.UuidConverter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -50,11 +51,15 @@ public class LibroController {
     })
     @PutMapping("/{id}")
     public ResponseEntity<LibroDTO> actualizarLibro(
-            @Parameter(description = "ID del libro a actualizar", required = true, example = "1")
-            @PathVariable Long id,
+            @Parameter(description = "ID del libro a actualizar (UUID)", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String id,
             @Parameter(description = "Nuevos datos del libro", required = true)
             @RequestBody LibroCreateRequest request) {
-        LibroDTO libroActualizado = libroService.actualizarLibro(id, request);
+        Long idLong = UuidConverter.uuidStringToLong(id);
+        if (idLong == null) {
+            throw new RuntimeException("Libro no encontrado con ID: " + id);
+        }
+        LibroDTO libroActualizado = libroService.actualizarLibro(idLong, request);
         return ResponseEntity.ok(libroActualizado);
     }
 
@@ -65,9 +70,13 @@ public class LibroController {
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<MensajeResponse> eliminarLibro(
-            @Parameter(description = "ID del libro a eliminar", required = true, example = "1")
-            @PathVariable Long id) {
-        libroService.eliminarLibro(id);
+            @Parameter(description = "ID del libro a eliminar (UUID)", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String id) {
+        Long idLong = UuidConverter.uuidStringToLong(id);
+        if (idLong == null) {
+            throw new RuntimeException("Libro no encontrado con ID: " + id);
+        }
+        libroService.eliminarLibro(idLong);
         return ResponseEntity.ok(new MensajeResponse("Libro eliminado exitosamente"));
     }
 
@@ -78,17 +87,26 @@ public class LibroController {
     })
     @GetMapping("/{id}")
     public ResponseEntity<LibroDTO> obtenerLibroPorId(
-            @Parameter(description = "ID del libro a buscar", required = true, example = "1")
-            @PathVariable Long id) {
-        LibroDTO libro = libroService.obtenerLibroPorId(id);
+            @Parameter(description = "ID del libro a buscar (UUID)", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String id) {
+        // Convertir UUID String a Long (temporal hasta migración completa)
+        Long idLong = UuidConverter.uuidStringToLong(id);
+        if (idLong == null) {
+            throw new RuntimeException("Libro no encontrado con ID: " + id);
+        }
+        LibroDTO libro = libroService.obtenerLibroPorId(idLong);
         return ResponseEntity.ok(libro);
     }
 
-    @Operation(summary = "Listar todos los libros", description = "Obtiene una lista de todos los libros activos en el catálogo")
+    @Operation(summary = "Listar todos los libros", description = "Obtiene una lista paginada de todos los libros activos en el catálogo")
     @ApiResponse(responseCode = "200", description = "Lista de libros obtenida exitosamente")
     @GetMapping
-    public ResponseEntity<List<LibroDTO>> obtenerTodosLosLibros() {
-        List<LibroDTO> libros = libroService.obtenerTodosLosLibros();
+    public ResponseEntity<PageResponseDTO<LibroDTO>> obtenerTodosLosLibros(
+            @Parameter(description = "Número de página (0-indexed)", example = "0")
+            @RequestParam(defaultValue = "0") Integer page,
+            @Parameter(description = "Tamaño de página", example = "20")
+            @RequestParam(defaultValue = "20") Integer pageSize) {
+        PageResponseDTO<LibroDTO> libros = libroService.obtenerTodosLosLibrosPaginado(page, pageSize);
         return ResponseEntity.ok(libros);
     }
 
@@ -140,11 +158,15 @@ public class LibroController {
     })
     @PatchMapping("/{id}/stock")
     public ResponseEntity<LibroDTO> actualizarStock(
-            @Parameter(description = "ID del libro", required = true, example = "1")
-            @PathVariable Long id,
+            @Parameter(description = "ID del libro (UUID)", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String id,
             @Parameter(description = "Nueva cantidad total", required = true, example = "15")
             @RequestParam Integer cantidad) {
-        LibroDTO libroActualizado = libroService.actualizarStock(id, cantidad);
+        Long idLong = UuidConverter.uuidStringToLong(id);
+        if (idLong == null) {
+            throw new RuntimeException("Libro no encontrado con ID: " + id);
+        }
+        LibroDTO libroActualizado = libroService.actualizarStock(idLong, cantidad);
         return ResponseEntity.ok(libroActualizado);
     }
 

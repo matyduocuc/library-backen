@@ -2,8 +2,11 @@ package com.example.Gestion.de.Usuarios.controller;
 
 import com.example.Gestion.de.Usuarios.dto.UsuarioCreateRequest;
 import com.example.Gestion.de.Usuarios.dto.UsuarioDTO;
+import com.example.Gestion.de.Usuarios.dto.PageResponseDTO;
 import com.example.Gestion.de.Usuarios.service.UsuarioService;
+import com.example.Gestion.de.Usuarios.util.UuidConverter;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -31,36 +34,57 @@ public class UsuarioController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('USUARIO') and @usuarioServiceImpl.getUsuarioEntity(#id).email == authentication.principal.username)")
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('USUARIO') and @usuarioServiceImpl.getUsuarioEntity(@uuidConverter.uuidStringToLong(#id)).email == authentication.principal.username)")
     @Operation(summary = "Actualizar usuario", description = "Actualiza los datos de un usuario")
     public ResponseEntity<UsuarioDTO> actualizarUsuario(
-            @PathVariable Long id, 
+            @Parameter(description = "ID del usuario (UUID)", example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String id, 
             @Valid @RequestBody UsuarioCreateRequest request) {
-        UsuarioDTO usuarioActualizado = usuarioService.actualizarUsuario(id, request);
+        Long idLong = UuidConverter.uuidStringToLong(id);
+        if (idLong == null) {
+            throw new RuntimeException("Usuario no encontrado con ID: " + id);
+        }
+        UsuarioDTO usuarioActualizado = usuarioService.actualizarUsuario(idLong, request);
         return ResponseEntity.ok(usuarioActualizado);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Eliminar usuario", description = "Elimina un usuario (desactiva)")
-    public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
-        usuarioService.eliminarUsuario(id);
+    public ResponseEntity<Void> eliminarUsuario(
+            @Parameter(description = "ID del usuario (UUID)", example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String id) {
+        Long idLong = UuidConverter.uuidStringToLong(id);
+        if (idLong == null) {
+            throw new RuntimeException("Usuario no encontrado con ID: " + id);
+        }
+        usuarioService.eliminarUsuario(idLong);
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('USUARIO') and @usuarioServiceImpl.getUsuarioEntity(#id).email == authentication.principal.username)")
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('USUARIO') and @usuarioServiceImpl.getUsuarioEntity(@uuidConverter.uuidStringToLong(#id)).email == authentication.principal.username)")
     @Operation(summary = "Obtener usuario por ID", description = "Obtiene los datos de un usuario por su ID")
-    public ResponseEntity<UsuarioDTO> obtenerUsuarioPorId(@PathVariable Long id) {
-        UsuarioDTO usuario = usuarioService.obtenerUsuarioPorId(id);
+    public ResponseEntity<UsuarioDTO> obtenerUsuarioPorId(
+            @Parameter(description = "ID del usuario (UUID)", example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String id) {
+        Long idLong = UuidConverter.uuidStringToLong(id);
+        if (idLong == null) {
+            throw new RuntimeException("Usuario no encontrado con ID: " + id);
+        }
+        UsuarioDTO usuario = usuarioService.obtenerUsuarioPorId(idLong);
         return ResponseEntity.ok(usuario);
     }
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Listar usuarios", description = "Obtiene la lista de todos los usuarios activos")
-    public ResponseEntity<List<UsuarioDTO>> obtenerTodosLosUsuarios() {
-        List<UsuarioDTO> usuarios = usuarioService.obtenerTodosLosUsuarios();
+    @Operation(summary = "Listar usuarios", description = "Obtiene la lista paginada de todos los usuarios activos")
+    public ResponseEntity<PageResponseDTO<UsuarioDTO>> obtenerTodosLosUsuarios(
+            @Parameter(description = "Número de página (0-indexed)", example = "0")
+            @RequestParam(defaultValue = "0") Integer page,
+            @Parameter(description = "Tamaño de página", example = "20")
+            @RequestParam(defaultValue = "20") Integer pageSize) {
+        PageResponseDTO<UsuarioDTO> usuarios = usuarioService.obtenerTodosLosUsuariosPaginado(page, pageSize);
         return ResponseEntity.ok(usuarios);
     }
 
@@ -91,16 +115,28 @@ public class UsuarioController {
     @PatchMapping("/{id}/activar")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Activar usuario", description = "Activa un usuario previamente desactivado")
-    public ResponseEntity<Void> activarUsuario(@PathVariable Long id) {
-        usuarioService.activarUsuario(id);
+    public ResponseEntity<Void> activarUsuario(
+            @Parameter(description = "ID del usuario (UUID)", example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String id) {
+        Long idLong = UuidConverter.uuidStringToLong(id);
+        if (idLong == null) {
+            throw new RuntimeException("Usuario no encontrado con ID: " + id);
+        }
+        usuarioService.activarUsuario(idLong);
         return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/{id}/desactivar")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Desactivar usuario", description = "Desactiva un usuario")
-    public ResponseEntity<Void> desactivarUsuario(@PathVariable Long id) {
-        usuarioService.desactivarUsuario(id);
+    public ResponseEntity<Void> desactivarUsuario(
+            @Parameter(description = "ID del usuario (UUID)", example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String id) {
+        Long idLong = UuidConverter.uuidStringToLong(id);
+        if (idLong == null) {
+            throw new RuntimeException("Usuario no encontrado con ID: " + id);
+        }
+        usuarioService.desactivarUsuario(idLong);
         return ResponseEntity.ok().build();
     }
 

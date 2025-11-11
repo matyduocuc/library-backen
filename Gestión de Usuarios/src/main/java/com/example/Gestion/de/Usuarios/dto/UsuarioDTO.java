@@ -1,25 +1,35 @@
 package com.example.Gestion.de.Usuarios.dto;
 
+import com.example.Gestion.de.Usuarios.util.UuidConverter;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class UsuarioDTO {
-    private Long id;
+    private String id;
     private String rut;
     private String nombre;
     private String apellido;
     private String email;
     private String telefono;
     private DireccionDTO direccion;
-    private List<String> roles;
+    @Deprecated
+    private List<String> roles; // Mantener para compatibilidad
+    private String rol; // Rol principal (nuevo campo)
     private Boolean activo;
-    private LocalDateTime fechaCreacion;
+    private String fechaCreacion; // ISO-8601 UTC
 
     public UsuarioDTO() {}
 
     // Getters y Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+    
+    // Método helper para establecer ID desde Long (compatibilidad)
+    public void setIdFromLong(Long id) { 
+        this.id = UuidConverter.longToUuidString(id); 
+    }
 
     public String getRut() { return rut; }
     public void setRut(String rut) { this.rut = rut; }
@@ -39,14 +49,27 @@ public class UsuarioDTO {
     public DireccionDTO getDireccion() { return direccion; }
     public void setDireccion(DireccionDTO direccion) { this.direccion = direccion; }
 
+    @Deprecated
     public List<String> getRoles() { return roles; }
+    @Deprecated
     public void setRoles(List<String> roles) { this.roles = roles; }
+    
+    public String getRol() { return rol; }
+    public void setRol(String rol) { this.rol = rol; }
 
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
 
-    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
-    public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
+    public String getFechaCreacion() { return fechaCreacion; }
+    public void setFechaCreacion(String fechaCreacion) { this.fechaCreacion = fechaCreacion; }
+    
+    // Método helper para establecer fecha desde LocalDateTime (compatibilidad)
+    public void setFechaCreacionFromLocalDateTime(LocalDateTime fechaCreacion) {
+        if (fechaCreacion != null) {
+            this.fechaCreacion = fechaCreacion.atOffset(ZoneOffset.UTC)
+                    .format(DateTimeFormatter.ISO_INSTANT);
+        }
+    }
 
     public static class DireccionDTO {
         private String calle;

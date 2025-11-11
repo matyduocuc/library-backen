@@ -2,8 +2,12 @@ package com.example.Gestion.de.Usuarios.service;
 
 import com.example.Gestion.de.Usuarios.dto.UsuarioCreateRequest;
 import com.example.Gestion.de.Usuarios.dto.UsuarioDTO;
+import com.example.Gestion.de.Usuarios.dto.PageResponseDTO;
 import com.example.Gestion.de.Usuarios.model.*;
 import com.example.Gestion.de.Usuarios.repository.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,21 +76,32 @@ public class UsuarioServiceImpl implements UsuarioService {
     private UsuarioDTO convertirADTO(Usuario usuario) {
         UsuarioDTO dto = new UsuarioDTO();
         
-        dto.setId(usuario.getId());
+        // Convertir ID de Long a String (UUID)
+        dto.setIdFromLong(usuario.getId());
         dto.setRut(usuario.getRut());
         dto.setNombre(usuario.getNombre());
         dto.setApellido(usuario.getApellido());
         dto.setEmail(usuario.getEmail());
         dto.setTelefono(usuario.getTelefono());
         dto.setActivo(usuario.getActivo());
-        dto.setFechaCreacion(usuario.getFechaCreacion());
+        // Convertir fecha de LocalDateTime a String ISO-8601
+        dto.setFechaCreacionFromLocalDateTime(usuario.getFechaCreacion());
 
-        if (usuario.getRoles() != null) {
+        if (usuario.getRoles() != null && !usuario.getRoles().isEmpty()) {
             List<String> roles = usuario.getRoles().stream()
                     .map(rol -> rol != null ? rol.getNombre() : "")
                     .filter(nombre -> !nombre.isEmpty())
                     .collect(Collectors.toList());
-            dto.setRoles(roles);
+            dto.setRoles(roles); // Mantener para compatibilidad
+            
+            // Establecer rol principal (el primero o el más importante)
+            String rolPrincipal = roles.stream()
+                    .findFirst()
+                    .orElse("usuario")
+                    .toLowerCase(); // Normalizar a minúscula
+            dto.setRol(rolPrincipal);
+        } else {
+            dto.setRol("usuario"); // Default
         }
 
         if (usuario.getDireccion() != null) {
@@ -203,6 +218,19 @@ public class UsuarioServiceImpl implements UsuarioService {
                 .stream()
                 .map(this::convertirADTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<UsuarioDTO> obtenerTodosLosUsuariosPaginado(Integer page, Integer pageSize) {
+        Pageable pageable = PageRequest.of(page, pageSize);
+        Page<Usuario> usuariosPage = usuarioRepository.findByActivoTrue(pageable);
+        
+        List<UsuarioDTO> usuariosDTO = usuariosPage.getContent().stream()
+                .map(this::convertirADTO)
+                .collect(Collectors.toList());
+        
+        return PageResponseDTO.of(page, pageSize, usuariosPage.getTotalElements(), usuariosDTO);
     }
 
     @Override

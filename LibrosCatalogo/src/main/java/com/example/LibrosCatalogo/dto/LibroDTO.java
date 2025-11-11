@@ -1,13 +1,17 @@
 package com.example.LibrosCatalogo.dto;
 
+import com.example.LibrosCatalogo.util.UuidConverter;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 
 @Schema(description = "DTO que representa un libro en el sistema")
 public class LibroDTO {
     
-    @Schema(description = "ID único del libro", example = "1")
-    private Long id;
+    @Schema(description = "ID único del libro (UUID)", example = "550e8400-e29b-41d4-a716-446655440000")
+    private String id;
 
     @Schema(description = "Título del libro", example = "Cien Años de Soledad", required = true)
     private String titulo;
@@ -42,8 +46,8 @@ public class LibroDTO {
     @Schema(description = "Indica si el libro está activo", example = "true")
     private Boolean activo;
 
-    @Schema(description = "Fecha de creación del registro")
-    private LocalDateTime fechaCreacion;
+    @Schema(description = "Fecha de creación del registro (ISO-8601 UTC)", example = "2024-03-15T14:30:00Z")
+    private String fechaCreacion;
 
     @Schema(description = "Información del autor")
     private AutorDTO autor;
@@ -55,8 +59,13 @@ public class LibroDTO {
     public LibroDTO() {}
 
     // Getters y Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+    
+    // Método helper para establecer ID desde Long (compatibilidad)
+    public void setIdFromLong(Long id) { 
+        this.id = UuidConverter.longToUuidString(id); 
+    }
 
     public String getTitulo() { return titulo; }
     public void setTitulo(String titulo) { this.titulo = titulo; }
@@ -91,8 +100,16 @@ public class LibroDTO {
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
 
-    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
-    public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
+    public String getFechaCreacion() { return fechaCreacion; }
+    public void setFechaCreacion(String fechaCreacion) { this.fechaCreacion = fechaCreacion; }
+    
+    // Método helper para establecer fecha desde LocalDateTime (compatibilidad)
+    public void setFechaCreacionFromLocalDateTime(LocalDateTime fechaCreacion) {
+        if (fechaCreacion != null) {
+            this.fechaCreacion = fechaCreacion.atOffset(ZoneOffset.UTC)
+                    .format(DateTimeFormatter.ISO_INSTANT);
+        }
+    }
 
     public AutorDTO getAutor() { return autor; }
     public void setAutor(AutorDTO autor) { this.autor = autor; }
@@ -102,8 +119,8 @@ public class LibroDTO {
 
     @Schema(description = "DTO que representa un autor")
     public static class AutorDTO {
-        @Schema(description = "ID único del autor", example = "1")
-        private Long id;
+        @Schema(description = "ID único del autor (UUID)", example = "550e8400-e29b-41d4-a716-446655440000")
+        private String id;
 
         @Schema(description = "Nombre del autor", example = "Gabriel")
         private String nombre;
@@ -113,10 +130,29 @@ public class LibroDTO {
 
         @Schema(description = "Nacionalidad del autor", example = "Colombiano")
         private String nacionalidad;
+        
+        @Schema(description = "Nombre completo del autor", example = "Gabriel García Márquez")
+        private String nombreCompleto;
 
         // Getters y Setters
-        public Long getId() { return id; }
-        public void setId(Long id) { this.id = id; }
+        public String getId() { return id; }
+        public void setId(String id) { this.id = id; }
+        
+        public void setIdFromLong(Long id) {
+            this.id = UuidConverter.longToUuidString(id);
+        }
+        
+        public String getNombreCompleto() {
+            if (nombreCompleto != null) return nombreCompleto;
+            if (nombre != null && apellido != null) {
+                return nombre + " " + apellido;
+            }
+            return nombre != null ? nombre : apellido;
+        }
+        
+        public void setNombreCompleto(String nombreCompleto) {
+            this.nombreCompleto = nombreCompleto;
+        }
 
         public String getNombre() { return nombre; }
         public void setNombre(String nombre) { this.nombre = nombre; }
@@ -130,8 +166,8 @@ public class LibroDTO {
 
     @Schema(description = "DTO que representa una categoría")
     public static class CategoriaDTO {
-        @Schema(description = "ID único de la categoría", example = "1")
-        private Long id;
+        @Schema(description = "ID único de la categoría (UUID)", example = "550e8400-e29b-41d4-a716-446655440000")
+        private String id;
 
         @Schema(description = "Nombre de la categoría", example = "Ficción")
         private String nombre;
@@ -140,8 +176,12 @@ public class LibroDTO {
         private String descripcion;
 
         // Getters y Setters
-        public Long getId() { return id; }
-        public void setId(Long id) { this.id = id; }
+        public String getId() { return id; }
+        public void setId(String id) { this.id = id; }
+        
+        public void setIdFromLong(Long id) {
+            this.id = UuidConverter.longToUuidString(id);
+        }
 
         public String getNombre() { return nombre; }
         public void setNombre(String nombre) { this.nombre = nombre; }

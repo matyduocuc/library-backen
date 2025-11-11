@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -18,7 +20,9 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ErrorResponseDTO {
-    private Instant timestamp;
+    @Builder.Default
+    private String timestamp = Instant.now().atOffset(ZoneOffset.UTC)
+            .format(DateTimeFormatter.ISO_INSTANT);
     private String path;
     private String code;
     private String message;
